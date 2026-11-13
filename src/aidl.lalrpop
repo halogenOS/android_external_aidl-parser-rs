@@ -15,7 +15,16 @@ pub OptAidl: Option<ast::Aidl> = {
             declared_parcelables: vdp,
             item,
         })
-    }
+    },
+    // e.g. a file with only `parcelable MyParcelable;`, whose definition is outside AIDL
+    <p:Package> <vi:Import*> <vdp:DeclaredParcelable*> <u:DeclaredParcelable> => {
+        Some(ast::Aidl {
+            package: p,
+            imports: vi,
+            declared_parcelables: vdp,
+            item: ast::Item::UnstructuredParcelable(u),
+        })
+    },
 }
 
 // e.g. package x.y.z;
@@ -31,7 +40,7 @@ pub(crate) Package: ast::Package = {
 
 // e.g. import x.y.z;
 pub(crate) Import: ast::Import = {
-    <fp1:@L> IMPORT <sp1:@L> <v:(<IDENT> ".")+> <n:IDENT> <sp2:@R> <fp2:@R> ";" => {
+    <fp1:@L> IMPORT <sp1:@L> <v:(<IDENT> ".")+> <n:ImportedName> <sp2:@R> <fp2:@R> ";" => {
         ast::Import {
             path: v.join("."),
             name: n.to_owned(),
@@ -39,6 +48,13 @@ pub(crate) Import: ast::Import = {
             full_range: ast::Range::new(lookup, fp1, fp2),
         }
     }
+}
+
+// e.g. MyType, or List in import java.util.List;
+ImportedName: &'input str = {
+    IDENT,
+    LIST,
+    MAP,
 }
 
 // e.g. x OR x.y.z
@@ -65,10 +81,11 @@ pub(crate) DeclaredParcelable: ast::Import = {
     }
 }
 
-// Interface, parcelable or enum
+// Interface, parcelable, union or enum
 OptItem: Option<ast::Item> = {
     <i:Interface> => Some(ast::Item::Interface(i)),
     <p:Parcelable> => Some(ast::Item::Parcelable(p)),
+    <u:Union> => Some(ast::Item::Union(u)),
     <e:Enum> => Some(ast::Item::Enum(e)),
     ! =>? {
         if let Some(d) = Diagnostic::from_error_recovery("Invalid item", lookup, <>) {
@@ -111,10 +128,16 @@ OptInterfaceElement: Option<ast::InterfaceElement> = {
 }
 
 // e.g. parcelable Xyz { ... }
-pub(crate) Parcelable: ast::Parcelable = {
+pub(crate) Parcelable: ast::Parcelable = StructuredParcelable<PARCELABLE>;
+
+// e.g. union Xyz { ... }, whose value is one of its fields
+pub(crate) Union: ast::Parcelable = StructuredParcelable<UNION>;
+
+// Annotations, keyword, name and elements of a parcelable or union
+StructuredParcelable<Keyword>: ast::Parcelable = {
     <p0:@L>
     <annotations:AnnotationList>
-    <fp1:@L> PARCELABLE <sp1:@L> <s:IDENT> <sp2:@R> "{" <v:OptParcelableElement*> "}" <fp2:@R> => {
+    <fp1:@L> Keyword <sp1:@L> <s:IDENT> <sp2:@R> "{" <v:OptParcelableElement*> "}" <fp2:@R> => {
         // Convert Vec<Option<ParcelableElement>> into Vec<ParcelableElement>
         let elements: Vec<ast::ParcelableElement> = v.into_iter().flatten().collect();
 
@@ -334,6 +357,10 @@ TypeArray: ast::Type = {
     <fp1:@L> <sp1:@L> <p:Type> <sp2:@R> "[" "]" <fp2:@R> => {
         ast::Type::array(p, &lookup, sp1, sp2, fp1, fp2)
     },
+    // e.g. byte[8]
+    <fp1:@L> <sp1:@L> <p:Type> <sp2:@R> "[" INTEGER "]" <fp2:@R> => {
+        ast::Type::array(p, &lookup, sp1, sp2, fp1, fp2)
+    },
 }
 
 TypeList: ast::Type = {
@@ -436,6 +463,7 @@ match {
     "import" => IMPORT,
     "interface" => INTERFACE,
     "parcelable" => PARCELABLE,
+    "union" => UNION,
     "enum" => ENUM,
     "oneway" => ONEWAY,
     "const" => CONST,

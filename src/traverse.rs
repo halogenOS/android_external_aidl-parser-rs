@@ -146,7 +146,7 @@ where
                 }
             })?;
         }
-        ast::Item::Parcelable(ref p) => {
+        ast::Item::Parcelable(ref p) | ast::Item::Union(ref p) => {
             f(Symbol::Parcelable(p, &ast.package))?;
             if let SymbolFilter::ItemsOnly = filter {
                 return ControlFlow::Continue(());
@@ -181,6 +181,7 @@ where
                 ControlFlow::Continue(())
             })?;
         }
+        ast::Item::UnstructuredParcelable(_) => (),
     }
 
     ControlFlow::Continue(())
@@ -234,7 +235,7 @@ pub fn walk_types<F: FnMut(&ast::Type)>(ast: &ast::Aidl, mut f: F) {
                 }
             });
         }
-        ast::Item::Parcelable(ref p) => {
+        ast::Item::Parcelable(ref p) | ast::Item::Union(ref p) => {
             p.elements.iter().for_each(|el| match el {
                 ast::ParcelableElement::Field(fi) => {
                     visit_type_helper(&fi.field_type);
@@ -244,7 +245,7 @@ pub fn walk_types<F: FnMut(&ast::Type)>(ast: &ast::Aidl, mut f: F) {
                 }
             });
         }
-        ast::Item::Enum(_) => (),
+        ast::Item::Enum(_) | ast::Item::UnstructuredParcelable(_) => (),
     }
 }
 
@@ -268,7 +269,7 @@ pub(crate) fn walk_types_mut<F: FnMut(&mut ast::Type)>(ast: &mut ast::Aidl, mut 
                 }
             });
         }
-        ast::Item::Parcelable(ref mut p) => {
+        ast::Item::Parcelable(ref mut p) | ast::Item::Union(ref mut p) => {
             p.elements.iter_mut().for_each(|el| match el {
                 ast::ParcelableElement::Field(fi) => {
                     visit_type_helper(&mut fi.field_type);
@@ -278,7 +279,7 @@ pub(crate) fn walk_types_mut<F: FnMut(&mut ast::Type)>(ast: &mut ast::Aidl, mut 
                 }
             });
         }
-        ast::Item::Enum(_) => (),
+        ast::Item::Enum(_) | ast::Item::UnstructuredParcelable(_) => (),
     }
 }
 
@@ -291,8 +292,10 @@ pub fn walk_methods<'a, F: FnMut(&'a ast::Method)>(ast: &'a ast::Aidl, mut f: F)
                 ast::InterfaceElement::Const(_) => (),
             });
         }
-        ast::Item::Parcelable(_) => (),
-        ast::Item::Enum(_) => (),
+        ast::Item::Parcelable(_)
+        | ast::Item::Union(_)
+        | ast::Item::Enum(_)
+        | ast::Item::UnstructuredParcelable(_) => (),
     }
 }
 
@@ -307,7 +310,9 @@ pub fn walk_args<'a, F: FnMut(&'a ast::Method, &'a ast::Arg)>(ast: &'a ast::Aidl
                 ast::InterfaceElement::Const(_) => (),
             });
         }
-        ast::Item::Parcelable(_) => (),
-        ast::Item::Enum(_) => (),
+        ast::Item::Parcelable(_)
+        | ast::Item::Union(_)
+        | ast::Item::Enum(_)
+        | ast::Item::UnstructuredParcelable(_) => (),
     }
 }

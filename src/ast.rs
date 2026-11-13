@@ -124,7 +124,10 @@ pub enum ResolvedItemKind {
 pub enum Item {
     Interface(Interface),
     Parcelable(Parcelable),
+    Union(Parcelable),
     Enum(Enum),
+    /// `parcelable Xyz;` alone in a file, defined outside AIDL
+    UnstructuredParcelable(Import),
 }
 
 impl Item {
@@ -152,32 +155,36 @@ impl Item {
     pub fn get_kind(&self) -> ResolvedItemKind {
         match self {
             Item::Interface(_) => ResolvedItemKind::Interface,
-            Item::Parcelable(_) => ResolvedItemKind::Parcelable,
+            Item::Parcelable(_) | Item::Union(_) => ResolvedItemKind::Parcelable,
             Item::Enum(_) => ResolvedItemKind::Enum,
+            Item::UnstructuredParcelable(_) => ResolvedItemKind::ForwardDeclaredParcelable,
         }
     }
 
     pub fn get_name(&self) -> &str {
         match self {
             Item::Interface(i) => &i.name,
-            Item::Parcelable(p) => &p.name,
+            Item::Parcelable(p) | Item::Union(p) => &p.name,
             Item::Enum(e) => &e.name,
+            Item::UnstructuredParcelable(u) => &u.name,
         }
     }
 
     pub fn get_symbol_range(&self) -> &Range {
         match self {
             Item::Interface(i) => &i.symbol_range,
-            Item::Parcelable(p) => &p.symbol_range,
+            Item::Parcelable(p) | Item::Union(p) => &p.symbol_range,
             Item::Enum(e) => &e.symbol_range,
+            Item::UnstructuredParcelable(u) => &u.symbol_range,
         }
     }
 
     pub fn get_full_range(&self) -> &Range {
         match self {
             Item::Interface(i) => &i.full_range,
-            Item::Parcelable(p) => &p.full_range,
+            Item::Parcelable(p) | Item::Union(p) => &p.full_range,
             Item::Enum(e) => &e.full_range,
+            Item::UnstructuredParcelable(u) => &u.full_range,
         }
     }
 }
