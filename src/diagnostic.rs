@@ -13,6 +13,30 @@ pub struct Diagnostic {
 
     pub hint: Option<String>,
     pub related_infos: Vec<RelatedInfo>,
+
+    /// The element that the parser could not read and left out of the syntax tree
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skipped: Option<SkippedElement>,
+}
+
+/// An element of a file that the parser skips after a syntax error
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SkippedElement {
+    Item,
+    InterfaceElement,
+    ParcelableElement,
+    EnumElement,
+}
+
+impl SkippedElement {
+    fn description(self) -> &'static str {
+        match self {
+            Self::Item => "Invalid item",
+            Self::InterfaceElement => "Invalid interface element",
+            Self::ParcelableElement => "Invalid parcelable element",
+            Self::EnumElement => "Invalid enum element",
+        }
+    }
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
@@ -35,12 +59,13 @@ pub type ParseError<'input> =
 
 impl Diagnostic {
     pub(crate) fn from_error_recovery(
-        msg: &str,
+        skipped: SkippedElement,
         lookup: &line_col::LineColLookup,
         error_recovery: ErrorRecovery,
     ) -> Option<Diagnostic> {
         Self::from_parse_error(lookup, error_recovery.error).map(|d| Diagnostic {
-            message: format!("{} - {}", msg, d.message),
+            message: format!("{} - {}", skipped.description(), d.message),
+            skipped: Some(skipped),
             ..d
         })
     }
@@ -57,6 +82,7 @@ impl Diagnostic {
                 range: Range::new(lookup, location, location),
                 hint: None,
                 related_infos: Vec::new(),
+                skipped: None,
             }),
             lalrpop_util::ParseError::UnrecognizedEOF { location, expected } => Some(Diagnostic {
                 kind: DiagnosticKind::Error,
@@ -65,6 +91,7 @@ impl Diagnostic {
                 range: Range::new(lookup, location, location),
                 hint: None,
                 related_infos: Vec::new(),
+                skipped: None,
             }),
             lalrpop_util::ParseError::UnrecognizedToken { token, expected } => Some(Diagnostic {
                 kind: DiagnosticKind::Error,
@@ -77,6 +104,7 @@ impl Diagnostic {
                 range: Range::new(lookup, token.0, token.2),
                 hint: None,
                 related_infos: Vec::new(),
+                skipped: None,
             }),
             lalrpop_util::ParseError::ExtraToken { token } => Some(Diagnostic {
                 kind: DiagnosticKind::Error,
@@ -85,6 +113,7 @@ impl Diagnostic {
                 range: Range::new(lookup, token.0, token.2),
                 hint: None,
                 related_infos: Vec::new(),
+                skipped: None,
             }),
             lalrpop_util::ParseError::User { error: _ } => None, // User errors already produced a Diagnostic
         }

@@ -6,7 +6,7 @@ grammar<'err>(
 use std::collections::HashMap;
 
 use crate::ast;
-use crate::diagnostic::{Diagnostic, DiagnosticKind};
+use crate::diagnostic::{Diagnostic, DiagnosticKind, SkippedElement};
 use crate::javadoc;
 
 pub OptAidl: Option<ast::Aidl> = {
@@ -87,7 +87,7 @@ pub(crate) DeclaredParcelable: ast::Import = {
 OptItem: Option<ast::Item> = {
     <t:TypeDeclaration> => Some(t),
     ! =>? {
-        if let Some(d) = Diagnostic::from_error_recovery("Invalid item", lookup, <>) {
+        if let Some(d) = Diagnostic::from_error_recovery(SkippedElement::Item, lookup, <>) {
             diagnostics.push(d);
         }
         Ok(None)
@@ -129,7 +129,7 @@ OptInterfaceElement: Option<ast::InterfaceElement> = {
     <c:Const> => Some(ast::InterfaceElement::Const(c)),
     <t:TypeDeclaration> => Some(ast::InterfaceElement::NestedItem(t)),
     ! =>? {
-        if let Some(d) = Diagnostic::from_error_recovery("Invalid interface element", lookup, <>) {
+        if let Some(d) = Diagnostic::from_error_recovery(SkippedElement::InterfaceElement, lookup, <>) {
             diagnostics.push(d);
         }
         Ok(None)
@@ -167,7 +167,7 @@ OptParcelableElement: Option<ast::ParcelableElement> = {
     <c:Const> => Some(ast::ParcelableElement::Const(c)),
     <t:TypeDeclaration> => Some(ast::ParcelableElement::NestedItem(t)),
     ! =>? {
-        if let Some(d) = Diagnostic::from_error_recovery("Invalid parcelable element", lookup, <>) {
+        if let Some(d) = Diagnostic::from_error_recovery(SkippedElement::ParcelableElement, lookup, <>) {
             diagnostics.push(d);
         }
         Ok(None)
@@ -197,7 +197,7 @@ pub(crate) Enum: ast::Enum = {
 OptEnumElement: Option<ast::EnumElement> = {
     <el:EnumElement> => Some(el),
     ! =>? {
-        if let Some(d) = Diagnostic::from_error_recovery("Invalid enum element", lookup, <>) {
+        if let Some(d) = Diagnostic::from_error_recovery(SkippedElement::EnumElement, lookup, <>) {
             diagnostics.push(d);
         }
         Ok(None)
@@ -230,6 +230,7 @@ pub(crate) Method: ast::Method = {
                         context_message: None,
                         hint: None,
                         related_infos: Vec::new(),
+                        skipped: None,
                     });
                     None
                 },

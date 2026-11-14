@@ -146,6 +146,7 @@ fn test_parse_error() -> Result<()> {
         context_message: Some("unrecognized token"),
         hint: None,
         related_infos: [],
+        skipped: Some(Item),
       ),
     ]
     "###);

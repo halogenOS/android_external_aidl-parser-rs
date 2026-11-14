@@ -108,6 +108,7 @@ fn set_up_oneway_interface(interface: &mut ast::Interface, diagnostics: &mut Vec
                         message: "oneway interface".to_owned(),
                         range: interface.symbol_range.clone(),
                     }]),
+                    skipped: None,
                 });
             } else {
                 // Force me
@@ -223,6 +224,7 @@ fn resolve_type(
         context_message: Some("unknown type".to_owned()),
         hint: None,
         related_infos: Vec::new(),
+        skipped: None,
     });
 }
 
@@ -248,6 +250,7 @@ fn check_imports<'a>(
                             message: "previous location".to_owned(),
                             range: previous.get().symbol_range.clone(),
                         }]),
+                        skipped: None,
                     });
                 }
                 hash_map::Entry::Vacant(v) => {
@@ -272,6 +275,7 @@ fn check_imports<'a>(
                     "Note: this is fine if your client is able to import the same item".to_owned(),
                 ),
                 related_infos: Vec::new(),
+                skipped: None,
             });
         } else if !resolved.contains(qualified_import) {
             // No type resolved for this import
@@ -282,6 +286,7 @@ fn check_imports<'a>(
                 context_message: Some("unused import".to_owned()),
                 hint: None,
                 related_infos: Vec::new(),
+                skipped: None,
             });
         }
     }
@@ -320,6 +325,7 @@ fn check_declared_parcelables(
                             message: "location of conflicting import".to_owned(),
                             range: conflicting_import.symbol_range.clone(),
                         }]),
+                        skipped: None,
                     });
 
                     return map;
@@ -337,6 +343,7 @@ fn check_declared_parcelables(
                                 message: "previous location".to_owned(),
                                 range: previous.get().symbol_range.clone(),
                             }]),
+                            skipped: None,
                         });
                     }
                     hash_map::Entry::Vacant(v) => {
@@ -357,6 +364,7 @@ fn check_declared_parcelables(
                 context_message: Some("unused declared parcelable".to_owned()),
                 hint: None,
                 related_infos: Vec::new(),
+                skipped: None,
             });
         } else {
             diagnostics.push(Diagnostic {
@@ -366,6 +374,7 @@ fn check_declared_parcelables(
                 context_message: Some(String::from("declared parcelable")),
                 hint: Some(String::from("It is recommended to define parcelables in AIDL to garantee compatilibity between languages")),
                 related_infos: Vec::new(),
+                skipped: None,
             });
         }
     }
@@ -392,6 +401,7 @@ fn check_container(type_: &ast::Type, diagnostics: &mut Vec<Diagnostic>) {
                         range: type_.symbol_range.clone(),
                         hint: Some("consider adding a parameter (e.g.: List<String>)".to_owned()),
                         related_infos: Vec::new(),
+                        skipped: None,
                     });
                     return;
                 }
@@ -416,6 +426,7 @@ fn check_container(type_: &ast::Type, diagnostics: &mut Vec<Diagnostic>) {
                                 .to_owned(),
                         ),
                         related_infos: Vec::new(),
+                        skipped: None,
                     });
                     return;
                 }
@@ -453,6 +464,7 @@ fn check_methods(file: &ast::Aidl, diagnostics: &mut Vec<Diagnostic>) {
                     message: "previous location".to_owned(),
                     range: previous.symbol_range.clone(),
                 }]),
+                skipped: None,
             });
             return;
         }
@@ -497,6 +509,7 @@ fn check_methods(file: &ast::Aidl, diagnostics: &mut Vec<Diagnostic>) {
                     "Either all methods should have an id or none of them",
                 )),
                 related_infos: Vec::from([info_previous]),
+                skipped: None,
             });
         }
 
@@ -526,6 +539,7 @@ fn check_methods(file: &ast::Aidl, diagnostics: &mut Vec<Diagnostic>) {
                             range: oe.get().transact_code_range.clone(),
                             message: String::from("previous method"),
                         }]),
+                        skipped: None,
                     });
                 }
                 hash_map::Entry::Vacant(ve) => {
@@ -549,6 +563,7 @@ fn check_method(method: &ast::Method, diagnostics: &mut Vec<Diagnostic>) {
             range: method.return_type.symbol_range.clone(),
             hint: Some("return type of async methods must be `void`".to_owned()),
             related_infos: Vec::new(),
+            skipped: None,
         });
     }
 
@@ -579,6 +594,7 @@ fn check_method_args(method: &ast::Method, diagnostics: &mut Vec<Diagnostic>) {
                         range: range.clone(),
                         hint: Some(format!("direction is required for {for_elements}")),
                         related_infos: Vec::new(),
+                        skipped: None,
                     });
                 }
             }
@@ -594,6 +610,7 @@ fn check_method_args(method: &ast::Method, diagnostics: &mut Vec<Diagnostic>) {
                         range: range.clone(),
                         hint: Some(format!("{for_elements} can only be `in` or omitted")),
                         related_infos: Vec::new(),
+                        skipped: None,
                     });
                 }
             }
@@ -613,6 +630,7 @@ fn check_method_args(method: &ast::Method, diagnostics: &mut Vec<Diagnostic>) {
                             format!("{for_elements} must be specified")
                         }),
                         related_infos: Vec::new(),
+                        skipped: None,
                     });
                 }
             }
@@ -624,6 +642,7 @@ fn check_method_args(method: &ast::Method, diagnostics: &mut Vec<Diagnostic>) {
                     range: range.clone(),
                     hint: Some(format!("{for_elements} cannot be an argument")),
                     related_infos: Vec::new(),
+                    skipped: None,
                 });
             }
             RequirementForArgDirection::NoRequirement => (),
@@ -644,6 +663,7 @@ fn check_method_args(method: &ast::Method, diagnostics: &mut Vec<Diagnostic>) {
                     "arguments of oneway methods can be neither `out` nor `inout`".to_owned(),
                 ),
                 related_infos: Vec::new(),
+                skipped: None,
             });
         }
     }
@@ -715,6 +735,7 @@ fn check_array_element(type_: &ast::Type, diagnostics: &mut Vec<Diagnostic>) {
                 range: type_.symbol_range.clone(),
                 hint: Some("must be one-dimensional".to_owned()),
                 related_infos: Vec::new(),
+                skipped: None,
             });
             return;
         }
@@ -746,6 +767,7 @@ fn check_array_element(type_: &ast::Type, diagnostics: &mut Vec<Diagnostic>) {
                 "must be a primitive, an enum, a String, a parcelable or a IBinder".to_owned(),
             ),
             related_infos: Vec::new(),
+            skipped: None,
         });
     }
 }
@@ -783,6 +805,7 @@ fn check_list_element(type_: &ast::Type, diagnostics: &mut Vec<Diagnostic>) {
                     .to_owned(),
             ),
             related_infos: Vec::new(),
+            skipped: None,
         });
     }
 }
@@ -800,6 +823,7 @@ fn check_map_key(type_: &ast::Type, diagnostics: &mut Vec<Diagnostic>) {
                     .to_owned(),
             ),
             related_infos: Vec::new(),
+            skipped: None,
         });
     }
 }
@@ -831,6 +855,7 @@ fn check_map_value(type_: &ast::Type, diagnostics: &mut Vec<Diagnostic>) {
             range: type_.symbol_range.clone(),
             hint: Some("cannot not be a primitive".to_owned()),
             related_infos: Vec::new(),
+            skipped: None,
         });
     }
 }

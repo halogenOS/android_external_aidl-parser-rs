@@ -88,6 +88,7 @@ mod tests {
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
+            skipped: Some(Item),
           ),
         ]
         "###);
@@ -201,6 +202,7 @@ mod tests {
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
+            skipped: Some(InterfaceElement),
           ),
           Diagnostic(
             kind: Error,
@@ -209,6 +211,7 @@ mod tests {
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
+            skipped: Some(InterfaceElement),
           ),
         ]
         "###);
@@ -269,6 +272,7 @@ mod tests {
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
+            skipped: Some(InterfaceElement),
           ),
           Diagnostic(
             kind: Error,
@@ -277,6 +281,7 @@ mod tests {
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
+            skipped: Some(InterfaceElement),
           ),
         ]
         "###);
@@ -362,6 +367,7 @@ mod tests {
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
+            skipped: Some(ParcelableElement),
           ),
         ]
         "###);
@@ -420,6 +426,7 @@ mod tests {
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
+            skipped: Some(EnumElement),
           ),
           Diagnostic(
             kind: Error,
@@ -428,6 +435,7 @@ mod tests {
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
+            skipped: Some(EnumElement),
           ),
         ]
         "###);
