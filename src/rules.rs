@@ -3,12 +3,11 @@ use lalrpop_util::lalrpop_mod;
 lalrpop_mod!(#[allow(clippy::all, dead_code, unused_imports)] pub aidl);
 
 #[cfg(test)]
-#[allow(clippy::single_element_loop)]
 mod tests {
     use crate::rules;
     use anyhow::Result;
 
-    fn lookup(input: &str) -> line_col::LineColLookup {
+    fn lookup(input: &str) -> line_col::LineColLookup<'_> {
         line_col::LineColLookup::new(input)
     }
 
@@ -794,12 +793,11 @@ mod tests {
         }
 
         // Enum value
-        for input in ["MyEnum.WOOF"].into_iter() {
-            assert_eq!(
-                rules::aidl::ValueParser::new().parse(&lookup(input), &mut Vec::new(), input)?,
-                "MyEnum.WOOF"
-            );
-        }
+        let input = "MyEnum.WOOF";
+        assert_eq!(
+            rules::aidl::ValueParser::new().parse(&lookup(input), &mut Vec::new(), input)?,
+            "MyEnum.WOOF"
+        );
 
         // Invalid objects
         for input in ["MyEnum", "{\"hello{<\"", "{1sfewf}", "{1, 2, 3,, }"].into_iter() {

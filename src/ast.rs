@@ -302,24 +302,19 @@ pub struct Arg {
     pub full_range: Range,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Direction {
     In(Range),
     Out(Range),
     InOut(Range),
+    #[default]
     Unspecified,
 }
 
 impl Direction {
     fn is_unspecified(&self) -> bool {
         matches!(self, Self::Unspecified)
-    }
-}
-
-impl Default for Direction {
-    fn default() -> Self {
-        Direction::Unspecified
     }
 }
 
@@ -456,15 +451,13 @@ impl AndroidTypeKind {
     }
 
     pub fn from_type_name(name: &str) -> Option<Self> {
-        Self::get_all()
-            .into_iter()
-            .find(|at| at.get_name() == name || (at.can_be_qualified() && at.get_qualified_name() == name))
+        Self::get_all().into_iter().find(|at| {
+            at.get_name() == name || (at.can_be_qualified() && at.get_qualified_name() == name)
+        })
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
-        Self::get_all()
-            .into_iter()
-            .find(|at| at.get_name() == name)
+        Self::get_all().into_iter().find(|at| at.get_name() == name)
     }
 
     pub fn from_qualified_name(qualified_name: &str) -> Option<Self> {
@@ -500,7 +493,7 @@ impl AndroidTypeKind {
             AndroidTypeKind::ParcelableHolder => true,
         }
     }
-    
+
     pub fn get_qualified_name(&self) -> &str {
         match self {
             AndroidTypeKind::IBinder => "android.os.IBinder",

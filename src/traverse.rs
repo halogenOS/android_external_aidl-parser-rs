@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::ops::ControlFlow;
 
 use crate::ast;
@@ -18,10 +19,11 @@ pub enum SymbolFilter {
 ///
 /// This function works like the visitor pattern.
 pub fn walk_symbols<'a, F: FnMut(Symbol<'a>)>(ast: &'a ast::Aidl, filter: SymbolFilter, mut f: F) {
-    walk_symbols_with_control_flow(ast, filter, |smb| -> ControlFlow<()> {
-        f(smb);
-        ControlFlow::Continue(())
-    });
+    let ControlFlow::Continue(()) =
+        walk_symbols_with_control_flow(ast, filter, |smb| -> ControlFlow<Infallible> {
+            f(smb);
+            ControlFlow::Continue(())
+        });
 }
 
 /// Traverse the AST and filter the symbols based on the given predicate.
@@ -78,11 +80,10 @@ pub fn find_symbol_at_line_col(
     ast: &ast::Aidl,
     filter: SymbolFilter,
     line_col: (usize, usize),
-) -> Option<Symbol> {
+) -> Option<Symbol<'_>> {
     find_symbol(ast, filter, |smb| range_contains(smb.get_range(), line_col))
 }
 
-#[allow(clippy::needless_borrow)] // because of false-positives when invoking macros...
 fn walk_symbols_with_control_flow<'a, V, F>(
     ast: &'a ast::Aidl,
     filter: SymbolFilter,
@@ -110,7 +111,7 @@ where
     }
 
     if let SymbolFilter::All = filter {
-        f(Symbol::Package(&ast.package));
+        f(Symbol::Package(&ast.package))?;
 
         for import in &ast.imports {
             f(Symbol::Import(import))?;

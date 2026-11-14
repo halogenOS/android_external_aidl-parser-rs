@@ -836,7 +836,6 @@ fn check_map_value(type_: &ast::Type, diagnostics: &mut Vec<Diagnostic>) {
 }
 
 #[cfg(test)]
-#[allow(clippy::single_element_loop)]
 mod tests {
     use self::utils::create_method_with_name_and_id;
 
@@ -849,10 +848,7 @@ mod tests {
 
         {
             // IBinder properly resolved
-            let mut t = utils::create_unresolved_type(
-                ast::AndroidTypeKind::IBinder.get_name(),
-                1,
-            );
+            let mut t = utils::create_unresolved_type(ast::AndroidTypeKind::IBinder.get_name(), 1);
             let mut diagnostics = Vec::new();
             resolve_type(
                 &mut t,
@@ -1446,23 +1442,16 @@ mod tests {
             oneway_range: utils::create_range(0),
         };
 
-        // Types which are not allowed to be used for args
-        for t in [utils::create_android_builtin(
-            ast::AndroidTypeKind::ParcelableHolder,
-            0,
-        )]
-        .into_iter()
-        {
-            let mut diagnostics = Vec::new();
-            let mut method = base_method.clone();
-            method.args = Vec::from([utils::create_arg(
-                t,
-                ast::Direction::In(utils::create_range(0)),
-            )]);
-            check_method_args(&method, &mut diagnostics);
-            assert_eq!(diagnostics.len(), 1);
-            assert!(diagnostics[0].message.contains("Invalid argument"));
-        }
+        // Type which is not allowed to be used for args
+        let mut diagnostics = Vec::new();
+        let mut method = base_method.clone();
+        method.args = Vec::from([utils::create_arg(
+            utils::create_android_builtin(ast::AndroidTypeKind::ParcelableHolder, 0),
+            ast::Direction::In(utils::create_range(0)),
+        )]);
+        check_method_args(&method, &mut diagnostics);
+        assert_eq!(diagnostics.len(), 1);
+        assert!(diagnostics[0].message.contains("Invalid argument"));
 
         // Primitives, String, Interfaces, Enums, IBinder and FileDescriptor can only be in or unspecified
         for t in [
