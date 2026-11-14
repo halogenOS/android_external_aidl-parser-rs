@@ -75,10 +75,8 @@ Link to AOSP AIDL implementation:
 
 ## TODO
 - Document how to display diagnostics (e.g. with CodeSpan)
-- union (Android 12)
 - smarter parsing of parcelable field values
 - User-defined generic types
-- Fixed size arrays
 - Const values with arithmetic (e.g.: const int HELLO = 3 * 4)
 - Allow annotations for list/map parameters?
 - Format?
