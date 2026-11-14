@@ -90,7 +90,7 @@ fn set_up_oneway_interface(interface: &mut ast::Interface, diagnostics: &mut Vec
         .elements
         .iter_mut()
         .filter_map(|el| match el {
-            ast::InterfaceElement::Const(_) => None,
+            ast::InterfaceElement::Const(_) | ast::InterfaceElement::NestedItem(_) => None,
             ast::InterfaceElement::Method(m) => Some(m),
         })
         .for_each(|method| {

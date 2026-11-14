@@ -1,0 +1,10 @@
+---
+source: src/rules.rs
+expression: res
+---
+Some(Annotation(
+  name: "@EnforcePermission",
+  key_values: {
+    "value": Some("\"UPDATE_FONTS\""),
+  },
+))

@@ -6,6 +6,6 @@ expression: res
 Some(Annotation(
   name: "@AnnotationName",
   key_values: {
-    "Hello": None,
+    "value": Some("Hello"),
   },
 ))

@@ -3,6 +3,8 @@ grammar<'err>(
     diagnostics: &'err mut Vec<Diagnostic>
 );
 
+use std::collections::HashMap;
+
 use crate::ast;
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::javadoc;
@@ -81,18 +83,24 @@ pub(crate) DeclaredParcelable: ast::Import = {
     }
 }
 
-// Interface, parcelable, union or enum
+// Type declaration (with error recovery)
 OptItem: Option<ast::Item> = {
-    <i:Interface> => Some(ast::Item::Interface(i)),
-    <p:Parcelable> => Some(ast::Item::Parcelable(p)),
-    <u:Union> => Some(ast::Item::Union(u)),
-    <e:Enum> => Some(ast::Item::Enum(e)),
+    <t:TypeDeclaration> => Some(t),
     ! =>? {
         if let Some(d) = Diagnostic::from_error_recovery("Invalid item", lookup, <>) {
             diagnostics.push(d);
         }
         Ok(None)
     },
+}
+
+// Interface, parcelable, union or enum, at the top of a file or nested in an interface,
+// parcelable or union
+TypeDeclaration: ast::Item = {
+    <i:Interface> => ast::Item::Interface(i),
+    <p:Parcelable> => ast::Item::Parcelable(p),
+    <u:Union> => ast::Item::Union(u),
+    <e:Enum> => ast::Item::Enum(e),
 }
 
 // e.g. interface Xyz { ... }
@@ -115,10 +123,11 @@ pub(crate) Interface: ast::Interface = {
     }
 }
 
-// Method or const (with error recovery)
+// Method, const or nested type (with error recovery)
 OptInterfaceElement: Option<ast::InterfaceElement> = {
     <m:Method> => Some(ast::InterfaceElement::Method(m)),
     <c:Const> => Some(ast::InterfaceElement::Const(c)),
+    <t:TypeDeclaration> => Some(ast::InterfaceElement::NestedItem(t)),
     ! =>? {
         if let Some(d) = Diagnostic::from_error_recovery("Invalid interface element", lookup, <>) {
             diagnostics.push(d);
@@ -152,10 +161,11 @@ StructuredParcelable<Keyword>: ast::Parcelable = {
     }
 }
 
-// Field or const (with error recovery)
+// Field, const or nested type (with error recovery)
 OptParcelableElement: Option<ast::ParcelableElement> = {
     <f:Field> => Some(ast::ParcelableElement::Field(f)),
     <c:Const> => Some(ast::ParcelableElement::Const(c)),
+    <t:TypeDeclaration> => Some(ast::ParcelableElement::NestedItem(t)),
     ! =>? {
         if let Some(d) = Diagnostic::from_error_recovery("Invalid parcelable element", lookup, <>) {
             diagnostics.push(d);
@@ -404,16 +414,41 @@ AnnotationList: Vec<ast::Annotation> = {
 }
 
 pub(crate) OptAnnotation: Option<ast::Annotation> = {
-    <n:ANNOTATION> <v:("(" <CommaSeparated<AnnotationParam>> ")")?> => {
+    <n:ANNOTATION> <v:("(" <AnnotationParams> ")")?> => {
         Some(ast::Annotation {
             name: n.to_owned(),
-            key_values: v.unwrap_or_default().into_iter().collect(),
+            key_values: v.unwrap_or_default(),
         })
     },
 }
 
+// e.g. (type="int", hint), or ("PERMISSION") and (PERMISSION) with one unnamed value. A parameter
+// without a value comes first only in a list of several, so one name alone is the unnamed value.
+AnnotationParams: HashMap<String, Option<String>> = {
+    () => HashMap::new(),
+    <v:UnnamedAnnotationValue> => HashMap::from([
+        (ast::Annotation::UNNAMED_VALUE_KEY.to_owned(), Some(v.to_owned())),
+    ]),
+    <p:AnnotationParamWithValue> <v:("," <AnnotationParam>)*> ","? => {
+        std::iter::once(p).chain(v).collect()
+    },
+    <k:IDENT> <v:("," <AnnotationParam>)+> ","? => {
+        std::iter::once((k.to_owned(), None)).chain(v).collect()
+    },
+}
+
+UnnamedAnnotationValue: &'input str = {
+    AnnotationValue,
+    IDENT,
+}
+
 AnnotationParam: (String, Option<String>) = {
-    <k:IDENT> <v:("=" <AnnotationValue>)?> => (k.to_owned(), v.map(str::to_owned))
+    AnnotationParamWithValue,
+    <k:IDENT> => (k.to_owned(), None),
+}
+
+AnnotationParamWithValue: (String, Option<String>) = {
+    <k:IDENT> "=" <v:AnnotationValue> => (k.to_owned(), Some(v.to_owned())),
 }
 
 pub(crate) Value: String = {

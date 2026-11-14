@@ -168,6 +168,56 @@ mod tests {
     }
 
     #[test]
+    fn test_interface_with_nested_types() -> Result<()> {
+        let input = r#"interface Potato {
+            void method1();
+            enum Kind { A = 0, B = 1 }
+            parcelable Peel { int thickness; }
+            union Shape { int round; long oval; }
+            oneway interface ICallback { void onDone(); }
+        }"#;
+        assert_parser!(input, rules::aidl::InterfaceParser::new());
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_interface_with_nested_errors() -> Result<()> {
+        // The AIDL compiler accepts a nested parcelable only with a body
+        let input = r#"interface Potato {
+            parcelable Peel;
+            interface ISprout {
+                int oops_not_a_valid_method;
+            }
+        }"#;
+        let mut diagnostics = Vec::new();
+        assert_parser!(input, rules::aidl::InterfaceParser::new(), &mut diagnostics);
+
+        assert_diagnostics!(diagnostics, @r###"
+        [
+          Diagnostic(
+            kind: Error,
+            range: "...",
+            message: "Invalid interface element - Unrecognized token `;`.\nExpected \"{\"",
+            context_message: Some("unrecognized token"),
+            hint: None,
+            related_infos: [],
+          ),
+          Diagnostic(
+            kind: Error,
+            range: "...",
+            message: "Invalid interface element - Unrecognized token `;`.\nExpected \"(\"",
+            context_message: Some("unrecognized token"),
+            hint: None,
+            related_infos: [],
+          ),
+        ]
+        "###);
+
+        Ok(())
+    }
+
+    #[test]
     fn test_oneway_interface() -> Result<()> {
         let input = r#"oneway interface OneWayInterface {}"#;
         assert_parser!(input, rules::aidl::InterfaceParser::new());
@@ -258,6 +308,30 @@ mod tests {
     }
 
     #[test]
+    fn test_parcelable_with_nested_types() -> Result<()> {
+        let input = r#"parcelable Tomato {
+            int field1;
+            @Backing(type="int") enum Color { RED, GREEN }
+            union Seed { int count; }
+            interface IGrower { void grow(); }
+        }"#;
+        assert_parser!(input, rules::aidl::ParcelableParser::new());
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_union_with_nested_union() -> Result<()> {
+        let input = r#"union Fruit {
+            int apple;
+            union Berry { int straw; long rasp; }
+        }"#;
+        assert_parser!(input, rules::aidl::UnionParser::new());
+
+        Ok(())
+    }
+
+    #[test]
     fn test_parcelable_with_javadoc() -> Result<()> {
         let input = r#"
             /** Parcelable documentation */
@@ -285,7 +359,7 @@ mod tests {
           Diagnostic(
             kind: Error,
             range: "...",
-            message: "Invalid parcelable element - Unrecognized token `;`.\nExpected one of \",\", \".\", \">\" or IDENT",
+            message: "Invalid parcelable element - Unrecognized token `;`.\nExpected one of \")\", \",\", \".\", \">\" or IDENT",
             context_message: Some("unrecognized token"),
             hint: None,
             related_infos: [],
@@ -776,6 +850,14 @@ mod tests {
         let _guard = settings.bind_to_scope();
 
         let input = "@AnnotationName(Hello=\"World\", Hi, Servus= 3 )";
+        assert_parser!(input, rules::aidl::OptAnnotationParser::new());
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_annotation_with_unnamed_value() -> Result<()> {
+        let input = r#"@EnforcePermission("UPDATE_FONTS")"#;
         assert_parser!(input, rules::aidl::OptAnnotationParser::new());
 
         Ok(())

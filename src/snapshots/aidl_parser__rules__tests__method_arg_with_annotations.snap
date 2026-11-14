@@ -19,7 +19,7 @@ Arg(
     Annotation(
       name: "@Annotation2",
       key_values: {
-        "AnnotationParam": None,
+        "value": Some("AnnotationParam"),
       },
     ),
   ],

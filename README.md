@@ -76,7 +76,6 @@ Link to AOSP AIDL implementation:
 ## TODO
 - Document how to display diagnostics (e.g. with CodeSpan)
 - union (Android 12)
-- nested types (Android T)
 - smarter parsing of parcelable field values
 - User-defined generic types
 - Fixed size arrays

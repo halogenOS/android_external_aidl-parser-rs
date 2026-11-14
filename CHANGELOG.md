@@ -4,6 +4,11 @@
 ## [Unreleased] - ReleaseDate
 
 - Upgrade dependencies
+- Parse interfaces, parcelables, unions and enums nested in an interface, parcelable or union,
+  as `InterfaceElement::NestedItem` and `ParcelableElement::NestedItem`
+- Add `traverse::walk_items`, which visits every item with the items that enclose it
+- Store the one unnamed value of an annotation, such as `@EnforcePermission("UPDATE_FONTS")`,
+  under `Annotation::UNNAMED_VALUE_KEY`
 
 ## [0.12.3] - 2023-01-29
 

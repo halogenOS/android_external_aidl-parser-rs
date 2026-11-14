@@ -1,0 +1,19 @@
+---
+source: src/rules.rs
+expression: res
+---
+Interface(
+  oneway: false,
+  name: "Potato",
+  elements: [
+    nested_item(interface(Interface(
+      oneway: false,
+      name: "ISprout",
+      elements: [],
+      full_range: "...",
+      symbol_range: "...",
+    ))),
+  ],
+  full_range: "...",
+  symbol_range: "...",
+)

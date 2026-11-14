@@ -144,6 +144,7 @@ where
                     }
                     ControlFlow::Continue(())
                 }
+                ast::InterfaceElement::NestedItem(_) => ControlFlow::Continue(()),
             })?;
         }
         ast::Item::Parcelable(ref p) | ast::Item::Union(ref p) => {
@@ -168,6 +169,7 @@ where
                     }
                     ControlFlow::Continue(())
                 }
+                ast::ParcelableElement::NestedItem(_) => ControlFlow::Continue(()),
             })?;
         }
         ast::Item::Enum(ref e) => {
@@ -207,6 +209,27 @@ fn range_contains(range: &ast::Range, line_col: (usize, usize)) -> bool {
     true
 }
 
+/// Traverse the items of the AST and provide each to the given closure, together with the items
+/// that enclose it, outermost first
+///
+/// The top-level item comes first. Each item is followed by the items nested in it, depth first,
+/// in the order of the file.
+pub fn walk_items<'a, F: FnMut(&'a ast::Item, &[&'a ast::Item])>(ast: &'a ast::Aidl, mut f: F) {
+    fn walk<'a, F: FnMut(&'a ast::Item, &[&'a ast::Item])>(
+        item: &'a ast::Item,
+        enclosing: &mut Vec<&'a ast::Item>,
+        f: &mut F,
+    ) {
+        f(item, enclosing);
+        enclosing.push(item);
+        item.nested_items()
+            .for_each(|nested| walk(nested, enclosing, f));
+        enclosing.pop();
+    }
+
+    walk(&ast.item, &mut Vec::new(), &mut f);
+}
+
 /// Traverse the AST and provide the types to the given closure
 pub fn walk_types<F: FnMut(&ast::Type)>(ast: &ast::Aidl, mut f: F) {
     let mut visit_type_helper = move |type_: &ast::Type| {
@@ -233,6 +256,7 @@ pub fn walk_types<F: FnMut(&ast::Type)>(ast: &ast::Aidl, mut f: F) {
                 ast::InterfaceElement::Const(c) => {
                     visit_type_helper(&c.const_type);
                 }
+                ast::InterfaceElement::NestedItem(_) => (),
             });
         }
         ast::Item::Parcelable(ref p) | ast::Item::Union(ref p) => {
@@ -243,6 +267,7 @@ pub fn walk_types<F: FnMut(&ast::Type)>(ast: &ast::Aidl, mut f: F) {
                 ast::ParcelableElement::Const(c) => {
                     visit_type_helper(&c.const_type);
                 }
+                ast::ParcelableElement::NestedItem(_) => (),
             });
         }
         ast::Item::Enum(_) | ast::Item::UnstructuredParcelable(_) => (),
@@ -267,6 +292,7 @@ pub(crate) fn walk_types_mut<F: FnMut(&mut ast::Type)>(ast: &mut ast::Aidl, mut 
                 ast::InterfaceElement::Const(c) => {
                     visit_type_helper(&mut c.const_type);
                 }
+                ast::InterfaceElement::NestedItem(_) => (),
             });
         }
         ast::Item::Parcelable(ref mut p) | ast::Item::Union(ref mut p) => {
@@ -277,6 +303,7 @@ pub(crate) fn walk_types_mut<F: FnMut(&mut ast::Type)>(ast: &mut ast::Aidl, mut 
                 ast::ParcelableElement::Const(c) => {
                     visit_type_helper(&mut c.const_type);
                 }
+                ast::ParcelableElement::NestedItem(_) => (),
             });
         }
         ast::Item::Enum(_) | ast::Item::UnstructuredParcelable(_) => (),
@@ -289,7 +316,7 @@ pub fn walk_methods<'a, F: FnMut(&'a ast::Method)>(ast: &'a ast::Aidl, mut f: F)
         ast::Item::Interface(ref i) => {
             i.elements.iter().for_each(|el| match el {
                 ast::InterfaceElement::Method(m) => f(m),
-                ast::InterfaceElement::Const(_) => (),
+                ast::InterfaceElement::Const(_) | ast::InterfaceElement::NestedItem(_) => (),
             });
         }
         ast::Item::Parcelable(_)
@@ -307,7 +334,7 @@ pub fn walk_args<'a, F: FnMut(&'a ast::Method, &'a ast::Arg)>(ast: &'a ast::Aidl
                 ast::InterfaceElement::Method(m) => m.args.iter().for_each(|arg| {
                     f(m, arg);
                 }),
-                ast::InterfaceElement::Const(_) => (),
+                ast::InterfaceElement::Const(_) | ast::InterfaceElement::NestedItem(_) => (),
             });
         }
         ast::Item::Parcelable(_)

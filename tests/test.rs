@@ -80,6 +80,44 @@ fn test_parse() {
 }
 
 #[test]
+fn test_walk_items() {
+    let aidl = r#"
+        package com.bwa.aidl_test;
+
+        interface IOuter {
+            void get();
+            enum Kind { A, B }
+            parcelable Info {
+                int size;
+                oneway interface IInner {
+                    void done();
+                }
+            }
+        }
+    "#;
+
+    let mut parser = aidl_parser::Parser::new();
+    parser.add_content("id", aidl);
+    let res = parser.validate();
+    let ast = res["id"].ast.as_ref().expect("ast");
+
+    let mut items = Vec::new();
+    aidl_parser::traverse::walk_items(ast, |item, enclosing| {
+        let enclosing: Vec<&str> = enclosing.iter().map(|i| i.get_name()).collect();
+        items.push((item.get_name(), enclosing));
+    });
+    assert_eq!(
+        items,
+        [
+            ("IOuter", vec![]),
+            ("Kind", vec!["IOuter"]),
+            ("Info", vec!["IOuter"]),
+            ("IInner", vec!["IOuter", "Info"]),
+        ]
+    );
+}
+
+#[test]
 fn test_parse_error() -> Result<()> {
     let aidl = "package x.y.z; completly wrong item {}";
 

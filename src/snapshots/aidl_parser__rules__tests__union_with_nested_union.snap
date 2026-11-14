@@ -1,0 +1,51 @@
+---
+source: src/rules.rs
+expression: res
+---
+Parcelable(
+  name: "Fruit",
+  elements: [
+    field(Field(
+      name: "apple",
+      type: Type(
+        name: "int",
+        kind: primitive,
+        symbol_range: "...",
+        full_range: "...",
+      ),
+      symbol_range: "...",
+      full_range: "...",
+    )),
+    nested_item(union(Parcelable(
+      name: "Berry",
+      elements: [
+        field(Field(
+          name: "straw",
+          type: Type(
+            name: "int",
+            kind: primitive,
+            symbol_range: "...",
+            full_range: "...",
+          ),
+          symbol_range: "...",
+          full_range: "...",
+        )),
+        field(Field(
+          name: "rasp",
+          type: Type(
+            name: "long",
+            kind: primitive,
+            symbol_range: "...",
+            full_range: "...",
+          ),
+          symbol_range: "...",
+          full_range: "...",
+        )),
+      ],
+      full_range: "...",
+      symbol_range: "...",
+    ))),
+  ],
+  full_range: "...",
+  symbol_range: "...",
+)

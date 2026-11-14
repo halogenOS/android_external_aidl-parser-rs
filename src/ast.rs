@@ -84,6 +84,8 @@ impl Import {
 pub enum InterfaceElement {
     Const(Const),
     Method(Method),
+    /// An interface, parcelable, union or enum declared inside the interface
+    NestedItem(Item),
 }
 
 impl InterfaceElement {
@@ -94,10 +96,18 @@ impl InterfaceElement {
         }
     }
 
+    pub(crate) fn as_nested_item(&self) -> Option<&Item> {
+        match &self {
+            InterfaceElement::NestedItem(i) => Some(i),
+            _ => None,
+        }
+    }
+
     pub fn get_name(&self) -> &str {
         match self {
             InterfaceElement::Const(c) => &c.name,
             InterfaceElement::Method(m) => &m.name,
+            InterfaceElement::NestedItem(i) => i.get_name(),
         }
     }
 
@@ -105,6 +115,7 @@ impl InterfaceElement {
         match self {
             InterfaceElement::Const(c) => &c.symbol_range,
             InterfaceElement::Method(m) => &m.symbol_range,
+            InterfaceElement::NestedItem(i) => i.get_symbol_range(),
         }
     }
 }
@@ -185,6 +196,23 @@ impl Item {
             Item::Parcelable(p) | Item::Union(p) => &p.full_range,
             Item::Enum(e) => &e.full_range,
             Item::UnstructuredParcelable(u) => &u.full_range,
+        }
+    }
+
+    /// The items declared directly inside this one, in the order of the file
+    pub(crate) fn nested_items(&self) -> Box<dyn Iterator<Item = &Item> + '_> {
+        match self {
+            Item::Interface(i) => Box::new(
+                i.elements
+                    .iter()
+                    .filter_map(InterfaceElement::as_nested_item),
+            ),
+            Item::Parcelable(p) | Item::Union(p) => Box::new(
+                p.elements
+                    .iter()
+                    .filter_map(ParcelableElement::as_nested_item),
+            ),
+            Item::Enum(_) | Item::UnstructuredParcelable(_) => Box::new(std::iter::empty()),
         }
     }
 }
@@ -311,6 +339,8 @@ impl fmt::Display for Direction {
 pub enum ParcelableElement {
     Const(Const),
     Field(Field),
+    /// An interface, parcelable, union or enum declared inside the parcelable or union
+    NestedItem(Item),
 }
 
 impl ParcelableElement {
@@ -321,10 +351,18 @@ impl ParcelableElement {
         }
     }
 
+    pub(crate) fn as_nested_item(&self) -> Option<&Item> {
+        match &self {
+            ParcelableElement::NestedItem(i) => Some(i),
+            _ => None,
+        }
+    }
+
     pub fn get_name(&self) -> &str {
         match self {
             ParcelableElement::Const(c) => &c.name,
             ParcelableElement::Field(f) => &f.name,
+            ParcelableElement::NestedItem(i) => i.get_name(),
         }
     }
 
@@ -332,6 +370,7 @@ impl ParcelableElement {
         match self {
             ParcelableElement::Const(c) => &c.symbol_range,
             ParcelableElement::Field(f) => &f.symbol_range,
+            ParcelableElement::NestedItem(i) => i.get_symbol_range(),
         }
     }
 }
@@ -373,6 +412,12 @@ pub struct Annotation {
     pub name: String,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub key_values: HashMap<String, Option<String>>,
+}
+
+impl Annotation {
+    /// The parameter name under which the AIDL compiler stores the one unnamed value of an
+    /// annotation, as in `@EnforcePermission("UPDATE_FONTS")`
+    pub const UNNAMED_VALUE_KEY: &'static str = "value";
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]

@@ -1,0 +1,116 @@
+---
+source: src/rules.rs
+expression: res
+---
+Interface(
+  oneway: false,
+  name: "Potato",
+  elements: [
+    method(Method(
+      oneway: false,
+      name: "method1",
+      return_type: Type(
+        name: "void",
+        kind: void,
+        symbol_range: "...",
+        full_range: "...",
+      ),
+      args: [],
+      symbol_range: "...",
+      full_range: "...",
+      transact_code_range: "...",
+      oneway_range: "...",
+    )),
+    nested_item(enum(Enum(
+      name: "Kind",
+      elements: [
+        EnumElement(
+          name: "A",
+          value: Some("0"),
+          symbol_range: "...",
+          full_range: "...",
+        ),
+        EnumElement(
+          name: "B",
+          value: Some("1"),
+          symbol_range: "...",
+          full_range: "...",
+        ),
+      ],
+      full_range: "...",
+      symbol_range: "...",
+    ))),
+    nested_item(parcelable(Parcelable(
+      name: "Peel",
+      elements: [
+        field(Field(
+          name: "thickness",
+          type: Type(
+            name: "int",
+            kind: primitive,
+            symbol_range: "...",
+            full_range: "...",
+          ),
+          symbol_range: "...",
+          full_range: "...",
+        )),
+      ],
+      full_range: "...",
+      symbol_range: "...",
+    ))),
+    nested_item(union(Parcelable(
+      name: "Shape",
+      elements: [
+        field(Field(
+          name: "round",
+          type: Type(
+            name: "int",
+            kind: primitive,
+            symbol_range: "...",
+            full_range: "...",
+          ),
+          symbol_range: "...",
+          full_range: "...",
+        )),
+        field(Field(
+          name: "oval",
+          type: Type(
+            name: "long",
+            kind: primitive,
+            symbol_range: "...",
+            full_range: "...",
+          ),
+          symbol_range: "...",
+          full_range: "...",
+        )),
+      ],
+      full_range: "...",
+      symbol_range: "...",
+    ))),
+    nested_item(interface(Interface(
+      oneway: true,
+      name: "ICallback",
+      elements: [
+        method(Method(
+          oneway: false,
+          name: "onDone",
+          return_type: Type(
+            name: "void",
+            kind: void,
+            symbol_range: "...",
+            full_range: "...",
+          ),
+          args: [],
+          symbol_range: "...",
+          full_range: "...",
+          transact_code_range: "...",
+          oneway_range: "...",
+        )),
+      ],
+      full_range: "...",
+      symbol_range: "...",
+    ))),
+  ],
+  full_range: "...",
+  symbol_range: "...",
+)
